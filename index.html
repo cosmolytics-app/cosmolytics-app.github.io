@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer"><link rel="icon" href="data:,">
+<title>Cosmolytics</title><meta name="theme-color" content="#101b1d">
+<style>
+:root{--bg:#101b1d;--card:#192729;--line:#2c3e40;--ink:#edf3ee;--dim:#9db0ae;--foil:#f2c14e;--own:#7fd1b9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,sans-serif}
+main,.in{max-width:680px;margin:auto;padding:0 16px}
+header{padding:20px 0 14px;background:radial-gradient(circle at 78% 30%,#f2c14e55 0 9px,#0000 10px),radial-gradient(circle at 90% 62%,#7fd1b955 0 16px,#0000 17px),radial-gradient(circle at 66% 72%,#e07a5f55 0 6px,#0000 7px),radial-gradient(circle at 96% 18%,#edf3ee44 0 4px,#0000 5px)}
+h1{margin:0;font-size:26px;letter-spacing:-.02em}
+#sum{color:var(--dim);margin:2px 0 0}
+.bar{position:sticky;top:0;z-index:2;background:var(--bg);padding:8px 0;border-bottom:1px solid var(--line)}
+input,select,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 12px}
+#q{width:100%}.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px}
+select{width:100%;padding:0 8px;font-size:14px}
+:focus-visible{outline:2px solid var(--foil);outline-offset:1px}
+#note{background:#3a3115;border-radius:8px;padding:10px 12px;margin:12px 0 0;font-size:14px}
+ul{list-style:none;margin:0;padding:12px 0}
+li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+li.own{border-color:var(--own)}
+h2{font-size:17px;margin:0;overflow-wrap:anywhere}.sub{color:var(--dim);font-size:14px}
+dl{display:flex;gap:20px;margin:10px 0}dt{font-size:12px;color:var(--dim)}
+dd{margin:0;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}.gem{color:var(--foil)}
+.mine{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--line);padding-top:10px}
+.lab{font-size:13px;color:var(--dim);margin-bottom:4px}
+.st{display:flex;align-items:center;justify-content:space-between}
+.st button{width:44px;padding:0;font-size:20px;background:var(--bg)}.st output{font-weight:650;font-variant-numeric:tabular-nums}
+.err{background:#3a2420;border-radius:10px;padding:16px;margin-top:16px}.err h2{margin-bottom:4px}.err p{margin:0 0 12px}
+dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto}dialog::backdrop{background:#000a}dialog h3{font-size:16px;margin:16px 0 4px}dialog p{margin:0 0 8px}dialog button{margin-top:8px}
+.empty{text-align:center;color:var(--dim);padding:40px 0}
+footer{color:var(--dim);font-size:14px;padding:8px 0 40px}footer button{color:var(--ink);margin:0 8px 8px 0}
+</style></head><body>
+<header><div class="in"><h1>Cosmolytics</h1><p id="sum"></p></div></header>
+<div class="bar" id="bar" hidden><div class="in"><input id="q" type="search" placeholder="Search card, set, number, variant" aria-label="Search">
+<div class="row"><select id="sort" aria-label="Sort"><option value="gem">Lowest gem rate</option><option value="gemh">Highest gem rate</option><option value="pop">Rarest PSA 10</option><option value="tot">Fewest graded</option><option value="name">Name</option><option value="set">Set</option></select>
+<select id="cat" aria-label="Category"><option value="">All types</option></select>
+<select id="mine" aria-label="My cards"><option value="">All cards</option><option value="own">I have it</option><option value="raw">Have raw</option><option value="psa">Have PSA 10</option><option value="no10">No PSA 10</option><option value="miss">Missing</option></select></div></div></div>
+<main><div class="err" id="err" hidden role="alert"><h2>The catalog is unavailable</h2><p id="errMsg"></p><button id="retry">Retry</button></div><p id="note" hidden></p><ul id="list"></ul>
+<footer><button id="exp">Save backup</button><button id="imp">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden>
+<button id="priv">Where is my data?</button>
+<p>Your counts stay in this browser. Raw cards are assumed NM.</p>
+<p>Gem rate = PSA 10 ÷ total PSA graded. Rarity is based on graded cards, not print run.</p></footer></main>
+<dialog id="dlg" aria-labelledby="dT"><h2 id="dT">Where is my data?</h2>
+<h3>Your counts</h3><p>How many raw cards and PSA 10s you own is saved only in this browser, on this device. There is no account, no tracking and no sync. Nobody else can see your counts, including the person who runs this site.</p>
+<h3>What goes online</h3><p>The app downloads its own files and the whole catalog from its host, GitHub Pages. It never asks for a single card, so the host can see that someone visited, but not what you own.</p>
+<h3>Offline</h3><p>After the first visit, a copy of the app and the catalog stays on this device, so it works without a connection. New versions download in the background and appear the next time you open the app.</p>
+<h3>How you could lose your counts</h3><p>Clearing this site’s data, uninstalling the browser or using a private window erases them. Save a backup regularly. The backup file lists what you own, so keep it private.</p>
+<button id="dX">Close</button></dialog>
+<script>
+const $=s=>document.querySelector(s),KEY='cosmolytics_mine';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let cards=[],mine={},ready=false,dups=0,saveOk=true,asked=false;
+function clean(o){const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o)){const n=x=>Math.max(0,Math.min(9999,Math.floor(+x)||0)),raw=n(v&&v.raw),psa=n(v&&v.psa);if(raw||psa)r[k]={raw,psa}}return r}
+function load(){try{mine=clean(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){mine={}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(mine));saveOk=true}catch(e){saveOk=false}}
+function csv(t){t=t.replace(/^\uFEFF/,'');const R=[];let r=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];
+  if(q){if(c==='"'){if(t[i+1]==='"'){f+='"';i++}else q=false}else f+=c}
+  else if(c==='"')q=true;else if(c===','){r.push(f);f=''}else if(c==='\n'){r.push(f);R.push(r);r=[];f=''}else if(c!=='\r')f+=c}
+  if(f||r.length){r.push(f);R.push(r)}return R}
+function parse(t){const R=csv(t),h=(R.shift()||[]).map(x=>x.trim().toLowerCase()),ix=n=>h.indexOf(n);
+  const I={name:ix('card'),set:ix('set'),num:ix('number'),cat:ix('category'),v:ix('variant'),p10:ix('psa 10'),tot:ix('total psa'),date:ix('snapshot date')};
+  if(Object.values(I).includes(-1))throw Error('columns');
+  const seen=new Set(),out=[];dups=0;const num=x=>parseInt(String(x).replace(/[^\d]/g,''),10)||0;
+  for(const r of R){const g=k=>(r[I[k]]||'').trim();if(!g('name'))continue;
+    const id=[g('set'),g('num'),g('v')].join('|').toLowerCase();if(seen.has(id)){dups++;continue}seen.add(id);
+    const p10=num(g('p10')),tot=num(g('tot'));out.push({id,name:g('name'),set:g('set'),num:g('num'),cat:g('cat'),v:g('v'),p10,tot,gem:tot?p10/tot:null,date:g('date')})}
+  if(!out.length)throw Error('empty');return out}
+const m=c=>mine[c.id]||{raw:0,psa:0};
+function summary(){let own=0,raw=0,psa=0;for(const c of cards){const x=m(c);if(x.raw||x.psa)own++;raw+=x.raw;psa+=x.psa}
+  $('#sum').textContent=`${own} of ${cards.length} cards · ${raw} raw · ${psa} PSA 10`;
+  const ids=new Set(cards.map(c=>c.id)),lost=Object.keys(mine).filter(k=>!ids.has(k)).length,n=[];
+  if(!saveOk)n.push('Your counts could not be saved in this browser.');
+  if(dups)n.push(`${dups} duplicate row(s) in the catalog were skipped.`);
+  if(lost)n.push(`${lost} card(s) you counted no longer match the catalog. They are kept in your backup.`);
+  $('#note').hidden=!n.length;$('#note').textContent=n.join(' ')}
+const byName=(a,b)=>a.name.localeCompare(b.name),gv=(c,d)=>c.gem==null?d:c.gem;
+const S={gem:(a,b)=>gv(a,9)-gv(b,9)||b.tot-a.tot,gemh:(a,b)=>gv(b,-1)-gv(a,-1)||b.tot-a.tot,pop:(a,b)=>a.p10-b.p10||a.tot-b.tot,tot:(a,b)=>a.tot-b.tot,name:byName,set:(a,b)=>a.set.localeCompare(b.set)||a.num.localeCompare(b.num,undefined,{numeric:true})};
+const M={own:x=>x.raw||x.psa,raw:x=>x.raw,psa:x=>x.psa,no10:x=>!x.psa,miss:x=>!x.raw&&!x.psa};
+function step(k,label,n,name){return`<div><div class="lab">${label}</div><div class="st"><button data-k="${k}" data-d="-1" aria-label="Remove one ${label}, ${esc(name)}">−</button><output>${n}</output><button data-k="${k}" data-d="1" aria-label="Add one ${label}, ${esc(name)}">+</button></div></div>`}
+function render(){const w=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),cat=$('#cat').value,f=M[$('#mine').value];
+  const a=cards.filter(c=>{const t=[c.name,c.set,c.num,c.v,c.cat].join(' ').toLowerCase();return w.every(x=>t.includes(x))&&(!cat||c.cat===cat)&&(!f||f(m(c)))}).sort((a,b)=>S[$('#sort').value](a,b)||byName(a,b));
+  $('#list').innerHTML=a.map(c=>{const x=m(c);return`<li data-id="${esc(c.id)}" class="${x.raw||x.psa?'own':''}"><h2>${esc(c.name)}</h2><div class="sub">${esc(c.set)} ${esc(c.num)} · ${esc(c.v)}${c.cat==='Cosmos'?'':' · '+esc(c.cat)}</div>
+  <dl><div><dt>Gem rate</dt><dd class="gem">${c.gem==null?'–':(c.gem*100).toFixed(1)+'%'}</dd></div><div><dt>PSA 10 pop</dt><dd>${c.p10.toLocaleString()}</dd></div><div><dt>Total PSA</dt><dd>${c.tot.toLocaleString()}</dd></div></dl>
+  <div class="mine">${step('raw','My raw',x.raw,c.name)}${step('psa','My PSA 10',x.psa,c.name)}</div><div class="sub" style="margin-top:8px;font-size:12px">Pop checked: ${esc(c.date||'Unknown')}</div></li>`}).join('')||'<li class="empty">No cards match. Clear the search or filters.</li>';summary()}
+$('#list').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const li=b.closest('li'),id=li.dataset.id;load();
+  const x={raw:0,psa:0,...mine[id]};x[b.dataset.k]=Math.max(0,Math.min(9999,x[b.dataset.k]+ +b.dataset.d));if(x.raw||x.psa)mine[id]=x;else delete mine[id];save();
+  if(!asked&&navigator.storage&&navigator.storage.persist){asked=true;navigator.storage.persist().catch(()=>{})}
+  li.querySelectorAll('output').forEach((o,i)=>o.textContent=i?x.psa:x.raw);li.className=x.raw||x.psa?'own':'';summary()};
+$('#q').oninput=$('#sort').onchange=$('#cat').onchange=$('#mine').onchange=render;
+addEventListener('storage',e=>{if(e.key===KEY){load();if(ready)render()}});
+$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({app:'cosmolytics',version:1,mine})],{type:'application/json'}));a.download=`cosmolytics-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(_){}
+  if(!d||d.app!=='cosmolytics'||!d.mine)return alert('This is not a Cosmolytics backup.');
+  const n=clean(d.mine);if(confirm(`Replace your counts with this backup (${Object.keys(n).length} cards)?\n\nThis replaces the ${Object.keys(mine).length} cards counted now. To keep them, tap Cancel and save a backup first.`)){mine=n;save();if(ready)render();else alert('Backup restored.')}};
+async function start(fresh){let t;const B=$('#retry');B.disabled=true;
+  try{let r;try{r=await fetch('catalog.csv'+(fresh?'?fresh=1':''),{cache:'no-cache'})}catch(e){throw Error(navigator.onLine===false?'You are offline and the catalog was never downloaded on this device. Connect once, then retry.':'The catalog could not be downloaded. Check your connection, then retry.')}
+    if(!r.ok)throw Error('The catalog has not been published yet, or it is being updated. Try again later.');
+    t=await r.text();try{cards=parse(t)}catch(e){throw Error('The catalog file could not be read. Try again later.')}
+    ready=true;$('#err').hidden=true;$('#bar').hidden=false;
+    $('#cat').innerHTML='<option value="">All types</option>'+[...new Set(cards.map(c=>c.cat))].sort().map(c=>`<option>${esc(c)}</option>`).join('');render()
+  }catch(e){ready=false;$('#bar').hidden=true;$('#sum').textContent='Cosmos holo cards, by the numbers';$('#errMsg').textContent=e.message+' Your counts are safe.';$('#err').hidden=false}
+  B.disabled=false}
+$('#retry').onclick=()=>start(true);
+$('#priv').onclick=()=>$('#dlg').showModal();$('#dX').onclick=()=>$('#dlg').close();
+load();start();
+if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script></body></html>

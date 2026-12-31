@@ -1,0 +1,15 @@
+# Public repository. Everything is ignored except the files listed here.
+/*
+!/.gitignore
+!/README.md
+!/CLAUDE.md
+!/index.html
+!/sw.js
+!/catalog.csv
+!/extra.csv
+!/links.csv
+!/tests/
+/tests/*
+!/tests/*.py
+# Backups list what someone owns: never commit them
+*.json
