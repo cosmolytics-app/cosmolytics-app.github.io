@@ -51,6 +51,12 @@ with sync_playwright() as p:
     cat(CSV+'Newmon,CCC,4,Cosmos,Tin,1,2,50%,Dec 2026\r\n');g.reload();g.wait_for_timeout(600);g.reload();g.wait_for_selector('li h2');ok('background update appears next open','of 4' in S(),S())
     ok('other sites blocked',g.evaluate("fetch('https://example.com').then(()=>false,()=>true)"))
     ok('no sideways scroll',g.evaluate('document.documentElement.scrollWidth')<=390);g.screenshot(path=D+'/app.png')
+    # the widest count must fit in the narrowest tile, and the grid must fill wider screens
+    g.evaluate("mine[cards[0].id]={raw:9999,psa:9999};render()")
+    for w,n in((320,1),(390,1),(768,3),(1280,4)):
+        g.set_viewport_size({'width':w,'height':844})
+        r=g.evaluate('''()=>{const l=[...document.querySelectorAll('#list li')],y=l[0].offsetTop;return{cols:l.filter(e=>e.offsetTop===y).length,fits:document.documentElement.scrollWidth<=innerWidth&&l.every(e=>e.scrollWidth<=e.clientWidth),tap:[...document.querySelectorAll('.st button')].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)}}''')
+        ok(f'grid at {w}px',r=={'cols':n,'fits':True,'tap':True},r)
     own={'/','/index.html','/sw.js','/catalog.csv','/catalog.csv?fresh=1'}
     ok('only own files requested',set(log)<=own and all(u.startswith((U,'blob:','data:')) or 'example.com' in u for u in reqs),(set(log),set(reqs)))
     errs=[e for e in errs if 'example.com' not in e];ok('no page errors',not errs,errs);b.close()
