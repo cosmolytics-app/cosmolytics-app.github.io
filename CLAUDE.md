@@ -31,7 +31,8 @@ Read-only, the same for every user. CSV headers, matched by name:
 - Snapshot dates are mixed (ISO, ranges, month only, "Unknown", with notes). Show them as written.
 - Handle quoted fields, commas inside numbers, CRLF and a BOM.
 - Search: card, set, number, variant.
-- Sort: lowest gem rate, highest gem rate, rarest PSA 10 (lowest pop), fewest graded, name, set.
+- Sort: lowest gem rate, highest gem rate, rarest PSA 10 (lowest pop), fewest graded, name, set, binder order (SVP, then prize cards, then the other sets by release date, each by number).
+- New sets must be added to the release-order list `REL` in `index.html`; unknown sets sort last.
 - PSA 9 pop comes only from `extra.csv`; a missing value shows "–". Always show each pop with the date it was checked, and never mix numbers from two dates in one rate.
 - If a card has two or more checks, show the change since the previous one.
 - "See on PSA" button when a link exists: `https://www.psacard.com/` addresses only, new tab, `rel="noopener noreferrer"`.
@@ -68,7 +69,7 @@ Read-only, the same for every user. CSV headers, matched by name:
 
 ## Screen
 
-Phone width first (390 px, one column), then a grid: 3 columns on tablets, 4 to 5 on computers. No sideways scrolling, buttons at least 44 px, dark theme, visible keyboard focus, labels on every control.
+Phone width first (390 px, one column), then a grid: 3 columns on tablets, 4 to 5 on computers. "Hide data" (only when images are on) leaves the image, name, set, number and variant. No sideways scrolling, buttons at least 44 px, dark theme, visible keyboard focus, labels on every control.
 
 ## Tests before each push
 

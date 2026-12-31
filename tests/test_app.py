@@ -51,6 +51,8 @@ with sync_playwright() as p:
     cat(CSV+'Newmon,CCC,4,Cosmos,Tin,1,2,50%,Dec 2026\r\n');g.reload();g.wait_for_timeout(600);g.reload();g.wait_for_selector('li h2');ok('background update appears next open','of 4' in S(),S())
     ok('other sites blocked',g.evaluate("fetch('https://example.com').then(()=>false,()=>true)"))
     ok('no sideways scroll',g.evaluate('document.documentElement.scrollWidth')<=390);g.screenshot(path=D+'/app.png')
+    got=g.evaluate('''()=>[['WHT',1,'x'],['ZZZ',1,'x'],['PAL',10,'x'],['PAL',9,'b'],['PAL',9,'a'],['PPS',3,'Prize Pack'],['SVI',5,'x'],['SVP',20,'x'],['SVP',3,'x']].map(([set,n,v])=>({set,num:''+n,v,cat:'',name:'n'})).sort(S.binder).map(c=>c.set+c.num+c.v).join(' ')''')
+    ok('binder order',got=='SVP3x SVP20x PPS3Prize Pack SVI5x PAL9a PAL9b PAL10x WHT1x ZZZ1x',got)
     # the widest count must fit in the narrowest tile, and the grid must fill wider screens
     g.evaluate("mine[cards[0].id]={raw:9999,psa:9999};render()")
     for w,n in((320,1),(390,1),(768,3),(1280,4)):
