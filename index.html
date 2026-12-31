@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://assets.tcgdex.net; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><link rel="icon" href="data:,">
 <title>Cosmolytics</title><meta name="theme-color" content="#101b1d">
 <style>
@@ -30,6 +30,12 @@ dd{margin:0;font-size:18px;font-weight:650;font-variant-numeric:tabular-nums}.ge
 .st button{width:44px;padding:0;font-size:20px;background:var(--bg)}.st output{min-width:40px;text-align:center;font-weight:650;font-variant-numeric:tabular-nums}
 .err{background:#3a2420;border-radius:10px;padding:16px;margin-top:16px}.err h2{margin-bottom:4px}.err p{margin:0 0 12px}
 dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:20px;max-width:min(560px,calc(100vw - 32px));max-height:85vh;overflow:auto}dialog::backdrop{background:#000a}dialog h3{font-size:16px;margin:16px 0 4px}dialog p{margin:0 0 8px}dialog button{margin-top:8px}
+.pic{width:96px;flex:none;aspect-ratio:245/337;border-radius:6px;background:var(--bg);object-fit:cover}
+div.pic{display:grid;place-items:center;color:var(--dim);font-size:12px;border:1px dashed var(--line)}
+.top.has{display:flex;gap:12px;margin-bottom:10px}.top>div:last-child{min-width:0}
+@media(min-width:520px){.top.has{flex-direction:column}.top .pic{width:100%}}
+.sw{display:flex;align-items:center;gap:10px;min-height:44px;width:fit-content}.sw input{width:22px;min-height:22px;height:22px;margin:0;accent-color:var(--own)}
+#imgBox{padding-top:8px}#imgBox p{margin:0;color:var(--dim);font-size:13px}
 .empty{grid-column:1/-1;text-align:center;color:var(--dim);padding:40px 0}
 footer{color:var(--dim);font-size:14px;padding:8px 0 40px}footer button{color:var(--ink);margin:0 8px 8px 0}
 </style></head><body>
@@ -38,7 +44,8 @@ footer{color:var(--dim);font-size:14px;padding:8px 0 40px}footer button{color:va
 <div class="row"><select id="sort" aria-label="Sort"><option value="gem">Lowest gem rate</option><option value="gemh">Highest gem rate</option><option value="pop">Rarest PSA 10</option><option value="tot">Fewest graded</option><option value="name">Name</option><option value="set">Set</option></select>
 <select id="cat" aria-label="Category"><option value="">All types</option></select>
 <select id="mine" aria-label="My cards"><option value="">All cards</option><option value="own">I have it</option><option value="raw">Have raw</option><option value="psa">Have PSA 10</option><option value="no10">No PSA 10</option><option value="miss">Missing</option></select></div></div></div>
-<main><div class="err" id="err" hidden role="alert"><h2>The catalog is unavailable</h2><p id="errMsg"></p><button id="retry">Retry</button></div><p id="note" hidden></p><ul id="list"></ul>
+<main><div class="err" id="err" hidden role="alert"><h2>The catalog is unavailable</h2><p id="errMsg"></p><button id="retry">Retry</button></div><p id="note" hidden></p>
+<div id="imgBox" hidden><label class="sw"><input type="checkbox" id="pics">Show card images</label><p id="imgMsg" role="status"></p></div><ul id="list"></ul>
 <footer><button id="exp">Save backup</button><button id="imp">Restore backup</button><input id="file" type="file" accept=".json,application/json" hidden>
 <button id="priv">Where is my data?</button>
 <p>Your counts stay in this browser. Raw cards are assumed NM.</p>
@@ -46,6 +53,7 @@ footer{color:var(--dim);font-size:14px;padding:8px 0 40px}footer button{color:va
 <dialog id="dlg" aria-labelledby="dT"><h2 id="dT">Where is my data?</h2>
 <h3>Your counts</h3><p>How many raw cards and PSA 10s you own is saved only in this browser, on this device. There is no account, no tracking and no sync. Nobody else can see your counts, including the person who runs this site.</p>
 <h3>What goes online</h3><p>The app downloads its own files and the whole catalog from its host, GitHub Pages. It never asks for a single card, so the host can see that someone visited, but not what you own.</p>
+<h3>Card images (off unless you turn them on)</h3><p>Images come from TCGdex, another website. If you turn them on, your browser downloads the whole set from there, so TCGdex can see your IP address. Everyone downloads the same set, so it does not reveal which cards you own. The images are then saved on this device. Turning images off deletes them.</p>
 <h3>Offline</h3><p>After the first visit, a copy of the app and the catalog stays on this device, so it works without a connection. New versions download in the background and appear the next time you open the app.</p>
 <h3>How you could lose your counts</h3><p>Clearing this site’s data, uninstalling the browser or using a private window erases them. Save a backup regularly. The backup file lists what you own, so keep it private.</p>
 <button id="dX">Close</button></dialog>
@@ -53,6 +61,8 @@ footer{color:var(--dim);font-size:14px;padding:8px 0 40px}footer button{color:va
 const $=s=>document.querySelector(s),KEY='cosmolytics_mine';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let cards=[],mine={},ready=false,dups=0,saveOk=true,asked=false;
+const IMG='cosmolytics-images-v1',IKEY='cosmolytics_images',IHOST='https://assets.tcgdex.net/';
+let links={},pics={},picsOn=false,run=0;
 function clean(o){const r={};if(o&&typeof o==='object')for(const[k,v]of Object.entries(o)){const n=x=>Math.max(0,Math.min(9999,Math.floor(+x)||0)),raw=n(v&&v.raw),psa=n(v&&v.psa);if(raw||psa)r[k]={raw,psa}}return r}
 function load(){try{mine=clean(JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){mine={}}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(mine));saveOk=true}catch(e){saveOk=false}}
@@ -82,8 +92,8 @@ const M={own:x=>x.raw||x.psa,raw:x=>x.raw,psa:x=>x.psa,no10:x=>!x.psa,miss:x=>!x
 function step(k,label,n,name){return`<div class="ct"><div class="lab">${label}</div><div class="st"><button data-k="${k}" data-d="-1" aria-label="Remove one ${label}, ${esc(name)}">−</button><output>${n}</output><button data-k="${k}" data-d="1" aria-label="Add one ${label}, ${esc(name)}">+</button></div></div>`}
 function render(){const w=$('#q').value.toLowerCase().split(/\s+/).filter(Boolean),cat=$('#cat').value,f=M[$('#mine').value];
   const a=cards.filter(c=>{const t=[c.name,c.set,c.num,c.v,c.cat].join(' ').toLowerCase();return w.every(x=>t.includes(x))&&(!cat||c.cat===cat)&&(!f||f(m(c)))}).sort((a,b)=>S[$('#sort').value](a,b)||byName(a,b));
-  $('#list').innerHTML=a.map(c=>{const x=m(c);return`<li data-id="${esc(c.id)}" class="${x.raw||x.psa?'own':''}"><h2>${esc(c.name)}</h2><div class="sub">${esc(c.set)} ${esc(c.num)} · ${esc(c.v)}${c.cat==='Cosmos'?'':' · '+esc(c.cat)}</div>
-  <dl><div><dt>Gem rate</dt><dd class="gem">${c.gem==null?'–':(c.gem*100).toFixed(1)+'%'}</dd></div><div><dt>PSA 10 pop</dt><dd>${c.p10.toLocaleString()}</dd></div><div><dt>Total PSA</dt><dd>${c.tot.toLocaleString()}</dd></div></dl>
+  $('#list').innerHTML=a.map(c=>{const x=m(c),u=pics[links[c.id]];return`<li data-id="${esc(c.id)}" class="${x.raw||x.psa?'own':''}"><div class="top${picsOn?' has':''}">${!picsOn?'':u?img(c,u):'<div class="pic">No image</div>'}<div><h2>${esc(c.name)}</h2><div class="sub">${esc(c.set)} ${esc(c.num)} · ${esc(c.v)}${c.cat==='Cosmos'?'':' · '+esc(c.cat)}</div>
+  <dl><div><dt>Gem rate</dt><dd class="gem">${c.gem==null?'–':(c.gem*100).toFixed(1)+'%'}</dd></div><div><dt>PSA 10 pop</dt><dd>${c.p10.toLocaleString()}</dd></div><div><dt>Total PSA</dt><dd>${c.tot.toLocaleString()}</dd></div></dl></div></div>
   <div class="mine">${step('raw','My raw',x.raw,c.name)}${step('psa','My PSA 10',x.psa,c.name)}</div><div class="sub" style="margin-top:8px;font-size:12px">Pop checked: ${esc(c.date||'Unknown')}</div></li>`}).join('')||'<li class="empty">No cards match. Clear the search or filters.</li>';summary()}
 $('#list').onclick=e=>{const b=e.target.closest('button[data-k]');if(!b)return;const li=b.closest('li'),id=li.dataset.id;load();
   const x={raw:0,psa:0,...mine[id]};x[b.dataset.k]=Math.max(0,Math.min(9999,x[b.dataset.k]+ +b.dataset.d));if(x.raw||x.psa)mine[id]=x;else delete mine[id];save();
@@ -96,16 +106,39 @@ $('#imp').onclick=()=>$('#file').click();
 $('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(_){}
   if(!d||d.app!=='cosmolytics'||!d.mine)return alert('This is not a Cosmolytics backup.');
   const n=clean(d.mine);if(confirm(`Replace your counts with this backup (${Object.keys(n).length} cards)?\n\nThis replaces the ${Object.keys(mine).length} cards counted now. To keep them, tap Cancel and save a backup first.`)){mine=n;save();if(ready)render();else alert('Backup restored.')}};
+// Images: always the whole list, in file order, never based on counts, search or filters. That way the image host cannot learn what someone owns.
+const img=(c,u)=>`<img class="pic" src="${u}" alt="${esc(c.name)}, ${esc(c.set)} ${esc(c.num)}" decoding="async">`;
+// Fill in placeholders without redrawing the list, so taps and focus are not interrupted.
+function paint(){const by=new Map(cards.map(c=>[c.id,c]));document.querySelectorAll('#list div.pic').forEach(d=>{const c=by.get(d.closest('li').dataset.id),u=c&&pics[links[c.id]];if(u)d.outerHTML=img(c,u)})}
+const imgMsg=t=>$('#imgMsg').textContent=t;
+async function loadPics(){const me=++run,live=()=>me===run&&picsOn;imgMsg('Loading images…');
+  try{const r=await fetch('images.csv',{cache:'no-cache'});if(!r.ok)throw 0;
+    const R=csv(await r.text()),h=(R.shift()||[]).map(x=>x.trim().toLowerCase()),I=['set','number','variant','image url'].map(n=>h.indexOf(n));if(I.includes(-1))throw 0;
+    const L={};for(const row of R){const[s,n,v,u]=I.map(i=>(row[i]||'').trim());if(u.startsWith(IHOST))L[[s,n,v].join('|').toLowerCase()]=u}
+    const all=[...new Set(Object.values(L))],box=await caches.open(IMG);if(!all.length)throw 0;if(!live())return;links=L;
+    let i=0,miss=0,fails=0;const one=async()=>{while(i<all.length&&live()){const u=all[i++];if(pics[u])continue;
+      try{let p=await box.match(u);if(!p){if(fails>=12)throw 0;p=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer'});if(!p.ok)throw 0;if(!live())return;await box.put(u,p.clone())}
+        const b=await p.blob();if(!live())return;pics[u]=URL.createObjectURL(b)}catch(e){miss++;fails++}
+      if(i%10===0&&live()){paint();imgMsg(`Loading images… ${i} of ${all.length}`)}}};
+    await Promise.all([1,2,3,4,5,6].map(one));if(!live())return;
+    imgMsg('Images from TCGdex. They show the card in general, not its cosmos pattern or stamp.'+(miss?` ${miss} could not be loaded; they will be tried again next time.`:''));
+  }catch(e){if(live())imgMsg('Card images are unavailable right now. Everything else still works.')}
+  if(live())paint()}
+async function setPics(on){picsOn=on;$('#pics').checked=on;
+  if(on){if(ready)render();return loadPics()}
+  run++;Object.values(pics).forEach(u=>URL.revokeObjectURL(u));pics={};links={};imgMsg('Optional. Downloads about 4 MB from TCGdex, another website, which will see your IP address.');if(ready)render();
+  try{await caches.delete(IMG)}catch(e){}}
+$('#pics').onchange=e=>{const on=e.target.checked;try{on?localStorage.setItem(IKEY,'1'):localStorage.removeItem(IKEY)}catch(_){}setPics(on)};
 async function start(fresh){let t;const B=$('#retry');B.disabled=true;
   try{let r;try{r=await fetch('catalog.csv'+(fresh?'?fresh=1':''),{cache:'no-cache'})}catch(e){throw Error(navigator.onLine===false?'You are offline and the catalog was never downloaded on this device. Connect once, then retry.':'The catalog could not be downloaded. Check your connection, then retry.')}
     if(!r.ok)throw Error('The catalog has not been published yet, or it is being updated. Try again later.');
     t=await r.text();try{cards=parse(t)}catch(e){throw Error('The catalog file could not be read. Try again later.')}
-    ready=true;$('#err').hidden=true;$('#bar').hidden=false;
+    ready=true;$('#err').hidden=true;$('#bar').hidden=$('#imgBox').hidden=false;
     $('#cat').innerHTML='<option value="">All types</option>'+[...new Set(cards.map(c=>c.cat))].sort().map(c=>`<option>${esc(c)}</option>`).join('');render()
-  }catch(e){ready=false;$('#bar').hidden=true;$('#sum').textContent='Cosmos holo cards, by the numbers';$('#errMsg').textContent=e.message+' Your counts are safe.';$('#err').hidden=false}
+  }catch(e){ready=false;$('#bar').hidden=$('#imgBox').hidden=true;$('#sum').textContent='Cosmos holo cards, by the numbers';$('#errMsg').textContent=e.message+' Your counts are safe.';$('#err').hidden=false}
   B.disabled=false}
 $('#retry').onclick=()=>start(true);
 $('#priv').onclick=()=>$('#dlg').showModal();$('#dX').onclick=()=>$('#dlg').close();
-load();start();
+load();{let on=false;try{on=localStorage.getItem(IKEY)==='1'}catch(e){}start().then(()=>setPics(on))}
 if('serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>

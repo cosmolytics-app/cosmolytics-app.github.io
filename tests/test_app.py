@@ -57,7 +57,7 @@ with sync_playwright() as p:
         g.set_viewport_size({'width':w,'height':844})
         r=g.evaluate('''()=>{const l=[...document.querySelectorAll('#list li')],y=l[0].offsetTop;return{cols:l.filter(e=>e.offsetTop===y).length,fits:document.documentElement.scrollWidth<=innerWidth&&l.every(e=>e.scrollWidth<=e.clientWidth),tap:[...document.querySelectorAll('.st button')].every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)}}''')
         ok(f'grid at {w}px',r=={'cols':n,'fits':True,'tap':True},r)
-    own={'/','/index.html','/sw.js','/catalog.csv','/catalog.csv?fresh=1'}
+    own={'/','/index.html','/sw.js','/catalog.csv','/catalog.csv?fresh=1','/images.csv'}
     ok('only own files requested',set(log)<=own and all(u.startswith((U,'blob:','data:')) or 'example.com' in u for u in reqs),(set(log),set(reqs)))
     errs=[e for e in errs if 'example.com' not in e];ok('no page errors',not errs,errs);b.close()
 print('shots',D);raise SystemExit(bool(bad))

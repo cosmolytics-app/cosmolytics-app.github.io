@@ -17,6 +17,7 @@ Show a short plan and wait for the owner's OK before building. Make small change
 - `catalog.csv`: the catalog. the maintainer's sheet exported as is. Replace the whole file to update it, never edit it. Use made-up cards for tests, never in the app.
 - `extra.csv` (optional): our own dated pop checks. `Set, Number, Variant, Date, PSA 9, PSA 10, Total PSA`. One row per card per check; old rows stay, so it is the pop history. Dates are YYYY-MM-DD.
 - `links.csv` (optional): `Set, Number, Variant, Spec ID, PSA link`, one row per card.
+- `images.csv` (optional): `Set, Number, Variant, Image URL`, one row per card. `https://assets.tcgdex.net/` addresses only.
 - `.gitignore`: allowlist. Ignore everything except the app files, tests and this spec. Always ignore `*.json`.
 
 ## Catalog
@@ -50,9 +51,10 @@ Read-only, the same for every user. CSV headers, matched by name:
 
 ## Privacy rules (never break)
 
-- Counts never leave the device. No account, server, analytics, cookie or third-party request.
-- The only network requests are for this site's own files. Fetch the catalog whole, never per card.
-- Add a Content-Security-Policy that blocks requests to other sites.
+- Counts never leave the device. No account, server, analytics, cookie or third-party request, except the optional card images below.
+- The only other site allowed is `assets.tcgdex.net`, for card images, and only after the user turns images on (off by default). Always download the whole image list, never based on counts, search or filters, so it cannot reveal what someone owns. Turning images off deletes them.
+- All other network requests are for this site's own files. Fetch the catalog whole, never per card.
+- Add a Content-Security-Policy that blocks requests to any other site.
 - No prices anywhere.
 - Never commit user data, backups, personal names or emails.
 - "Where is my data?" page: what is stored, where, what goes online, and that clearing site data erases the counts.
@@ -66,16 +68,16 @@ Read-only, the same for every user. CSV headers, matched by name:
 
 ## Screen
 
-Phone width first (390 px), no sideways scrolling, buttons at least 44 px, dark theme, visible keyboard focus, labels on every control.
+Phone width first (390 px, one column), then a grid: 3 columns on tablets, 4 to 5 on computers. No sideways scrolling, buttons at least 44 px, dark theme, visible keyboard focus, labels on every control.
 
 ## Tests before each push
 
 1. Counts survive a reload, and a backup restores them exactly.
 2. Airplane mode: reload, search, sort, count and save a backup.
-3. The network log shows only this site's own files, and no request contains a count.
+3. The network log shows only this site's own files (plus the image host when images are on), and no request contains a count.
 4. A missing or broken `catalog.csv` shows the error, not an empty list.
 5. No sideways scrolling at 390 px.
 
 ## Not now
 
-Automatic pop updates (they need approved access to PSA's API; do not scrape PSA's pages), images (rights unresolved), Mega and prize cards, prices, accounts, sync, photos, slab certs, condition grading.
+Automatic pop updates (they need approved access to PSA's API; do not scrape PSA's pages), hosting copies of card images (rights unresolved; the owner may add own photos later), Mega and prize cards, prices, accounts, sync, photos, slab certs, condition grading.
